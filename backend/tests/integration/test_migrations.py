@@ -7,19 +7,16 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 
 def _admin_sa_url(sa_url: str) -> str:
-    # sa_url points at .../workmesh_test; connect to default postgres db for CREATE DATABASE.
-    if "/" not in sa_url.rsplit("/", 1)[-1]:
-        return sa_url
-    return sa_url.rsplit("/", 1)[0] + "/postgres"
+    return make_url(sa_url).set(database="postgres").render_as_string(hide_password=False)
 
 
 def _db_sa_url(sa_url: str, dbname: str) -> str:
-    return sa_url.rsplit("/", 1)[0] + "/" + dbname
-
+    return make_url(sa_url).set(database=dbname).render_as_string(hide_password=False)
 
 @pytest.mark.integration
 def test_alembic_upgrade_and_constraints(pg_server: dict[str, str]) -> None:
