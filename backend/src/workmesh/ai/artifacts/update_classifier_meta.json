@@ -1,0 +1,58 @@
+{
+  "labels": [
+    "Development",
+    "Testing",
+    "Research",
+    "Deployment",
+    "Blocker"
+  ],
+  "model_type": "TfidfVectorizer + LogisticRegression",
+  "dataset_path": "dataset.json",
+  "n_samples": 25,
+  "test_size": 0.2,
+  "classification_report": {
+    "Blocker": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1.0
+    },
+    "Deployment": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1-score": 0.6666666666666666,
+      "support": 1.0
+    },
+    "Development": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1.0
+    },
+    "Research": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1.0
+    },
+    "Testing": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1.0
+    },
+    "accuracy": 0.2,
+    "macro avg": {
+      "precision": 0.1,
+      "recall": 0.2,
+      "f1-score": 0.13333333333333333,
+      "support": 5.0
+    },
+    "weighted avg": {
+      "precision": 0.1,
+      "recall": 0.2,
+      "f1-score": 0.13333333333333333,
+      "support": 5.0
+    }
+  }
+}

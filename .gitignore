@@ -1,0 +1,49 @@
+﻿# Secrets and environment
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+dist/
+coverage/
+.playwright/
+test-results/
+playwright-report/
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local AI vector index
+backend/.chroma_workmesh/
+
+# Generated Python package metadata
+backend/src/*.egg-info/
+
+# Local test output
+backend/test-result.txt
+
+# TypeScript incremental build cache
+frontend/tsconfig.tsbuildinfo

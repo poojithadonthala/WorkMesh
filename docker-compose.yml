@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: workmesh
+      POSTGRES_USER: workmesh
+      POSTGRES_PASSWORD: workmesh
+    ports:
+      - "5432:5432"
+    volumes:
+      - workmesh_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workmesh -d workmesh"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: development
+      LOG_LEVEL: INFO
+      BACKEND_PORT: 8000
+      DATABASE_URL: postgresql+psycopg2://workmesh:workmesh@db:5432/workmesh
+      JWT_SECRET_KEY: change-me-in-local-env
+      JWT_ALGORITHM: HS256
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      PASSWORD_HASH_SCHEME: bcrypt
+      INVITATION_CODE_PEPPER: change-me-in-local-env
+      CORS_ORIGINS: http://localhost:5173
+      AI_FEATURES_ENABLED: "false"
+      GEMINI_API_KEY: ""
+      GEMINI_MODEL: gemini-1.5-flash
+      AI_PROVIDER_TIMEOUT_SECONDS: "30"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    command: ["sh", "-c", "alembic upgrade head && uvicorn workmesh.main:app --host 0.0.0.0 --port 8000"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      # Not used at build-time for Vite in this setup; frontend calls configured API base in app config.
+      VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  workmesh_pgdata:
