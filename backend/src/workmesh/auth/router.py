@@ -43,7 +43,10 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         access_token=token,
         token_type="bearer",  # nosec B106 - OAuth2 bearer token type is a fixed literal, not a secret
         user=UserPublic(
-            id=str(user.id), email=user.email, full_name=user.full_name, designation=user.designation
+            id=str(user.id),
+            email=user.email,
+            full_name=user.full_name,
+            designation=user.designation,
         ),
         message="Signed in successfully.",
     )

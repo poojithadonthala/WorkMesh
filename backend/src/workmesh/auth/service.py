@@ -66,7 +66,10 @@ def change_password(db: Session, *, user: User, payload: ChangePasswordRequest) 
     if not verify_password(payload.current_password, user.password_hash):
         raise unauthorized("Current password is incorrect.")
     if verify_password(payload.new_password, user.password_hash):
-        raise conflict("Choose a password different from your current password.", "PASSWORD_UNCHANGED")
+        raise conflict(
+            "Choose a password different from your current password.",
+            "PASSWORD_UNCHANGED",
+        )
     user.password_hash = hash_password(payload.new_password)
     user.auth_version += 1
     db.commit()

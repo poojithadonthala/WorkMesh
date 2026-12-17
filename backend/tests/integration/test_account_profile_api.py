@@ -51,7 +51,10 @@ def test_profile_password_and_project_member_visibility(client: TestClient) -> N
 
     members = client.get(f"/api/v1/projects/{project_id}/members", headers=manager_headers)
     assert members.status_code == 200, members.text
-    employee = next(item for item in members.json()["items"] if item["email"] == "employee@example.com")
+    employee = next(
+        item for item in members.json()["items"]
+        if item["email"] == "employee@example.com"
+    )
     assert employee["designation"] == "Quality Engineer"
 
     hidden = client.get(f"/api/v1/projects/{project_id}/members", headers=outsider_headers)
