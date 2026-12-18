@@ -1,4 +1,4 @@
-"""AI service layer (Stage 7).
+﻿"""AI service layer (Stage 7).
 
 - Enforces feature flag and authz at call sites (routers/services that call this).
 - Uses Gemini adapter with safe error handling.
@@ -27,7 +27,7 @@ from workmesh.ai.schemas import (
     SummaryResponse,
 )
 from workmesh.core.authorization import require_project_member
-from workmesh.core.errors import forbidden, not_found
+from workmesh.core.errors import http_error, not_found
 from workmesh.updates.models import Evidence, WorkUpdate
 
 
@@ -35,18 +35,22 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _ai_unavailable(detail: str = "AI service is temporarily unavailable.") -> None:
+    raise http_error(503, detail, "AI_UNAVAILABLE")
+
+
 def classify_update_text(*, text: str) -> ClassificationResponse:
     if not ai_settings.ai_features_enabled:
-        raise forbidden("AI features are disabled.")
+        raise http_error(403, "AI features are disabled.", "AI_DISABLED")
     user_prompt = f"Classify this work update text:\n\n{text}\n\nReturn only valid JSON."
     try:
         data = call_gemini_json(CLASSIFICATION_SYSTEM, user_prompt)
-    except AIProviderError as e:
-        raise forbidden(f"AI classification unavailable: {e}") from e
+    except AIProviderError:
+        _ai_unavailable("AI classification is temporarily unavailable.")
 
     label = data.get("label")
     if label not in ALLOWED_CLASSIFICATION_LABELS:
-        raise forbidden("AI returned an invalid classification label.")
+        _ai_unavailable("AI classification returned an invalid response.")
     confidence = float(data.get("confidence", 0.0))
     confidence = max(0.0, min(1.0, confidence))
     rationale = str(data.get("rationale", "")).strip() or "No rationale provided."
@@ -72,7 +76,7 @@ def summarize_project_updates(
     db: Session, *, project_id: UUID, actor_id: UUID, max_updates: int = 20
 ) -> SummaryResponse:
     if not ai_settings.ai_features_enabled:
-        raise forbidden("AI features are disabled.")
+        raise http_error(403, "AI features are disabled.", "AI_DISABLED")
     require_project_member(db, project_id=project_id, user_id=actor_id)
 
     rows = (
@@ -114,8 +118,8 @@ def summarize_project_updates(
     )
     try:
         data = call_gemini_json(SUMMARY_SYSTEM, user_prompt)
-    except AIProviderError as e:
-        raise forbidden(f"AI summary unavailable: {e}") from e
+    except AIProviderError:
+        _ai_unavailable("AI summary is temporarily unavailable.")
 
     summary_text = str(data.get("summary_text", "")).strip()
     if not summary_text:
@@ -144,7 +148,7 @@ def assess_update_evidence(
     db: Session, *, update_id: UUID, actor_id: UUID
 ) -> EvidenceAssessmentResponse:
     if not ai_settings.ai_features_enabled:
-        raise forbidden("AI features are disabled.")
+        raise http_error(403, "AI features are disabled.", "AI_DISABLED")
     row = db.get(WorkUpdate, update_id)
     if not row:
         raise not_found("Work update not found.")
@@ -173,8 +177,8 @@ def assess_update_evidence(
     )
     try:
         data = call_gemini_json(EVIDENCE_ASSESSMENT_SYSTEM, user_prompt)
-    except AIProviderError as e:
-        raise forbidden(f"AI evidence assessment unavailable: {e}") from e
+    except AIProviderError:
+        _ai_unavailable("AI evidence assessment is temporarily unavailable.")
 
     result = data.get("result")
     allowed = {"Pending review", "Evidence supported", "Needs clarification"}

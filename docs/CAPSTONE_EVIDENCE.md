@@ -159,3 +159,168 @@
 - [x] Docker Compose frontend running.
 - [x] Playwright E2E tests: 6/6 PASS (previously verified).
 - [x] Backend, RAG evaluation, MCP, lint, security, frontend build/typecheck (previously verified).
+
+## OWASP Security Hardening and Bandit Audit — 2026-12-18
+
+### Implemented Security Controls
+- In-memory fixed-window rate limiting for authentication, invitations, AI, and knowledge endpoints.
+- HTTP security headers and tightened CORS configuration.
+- JSON request body size limit (64 KB).
+- Safe generic error responses; internal provider/database details are not exposed.
+- Production configuration rejects default JWT and invitation pepper secrets.
+- Project/task/update authorization and IDOR protections.
+- AI provider failure handling and non-member access controls.
+
+### Security Verification
+- Ruff: PASSED.
+- Bandit: No unsuppressed findings after resolving B608 false positives.
+- Bandit B105: Intentional suppression on development-only fallback secrets; production rejection covered by tests.
+- Backend pytest: 100 PASSED.
+- Rate limiting, 429/Retry-After, security headers, oversized JSON, IDOR, AI failure safety, and secret-guard tests passed.
+
+### Audit Limitations / Remaining Work
+- Bandit B105 emits an intentional nosec warning for development fallback secrets.
+- Dependency vulnerability review remains pending; previous pip-audit evidence reported unresolved advisories.
+- Further review required for Gemini API key handling, prompt injection, MCP authorization, and RAG project isolation.
+- This audit is security hardening and testing evidence, not OWASP certification or a guarantee of production security.
+
+
+## Gemini Provider and Error-Leak Security Review — 2026-12-18
+
+- [x] API key loaded from environment configuration.
+- [x] API key sent using x-goog-api-key header, not URL query string.
+- [x] No prompt, API key, or generated response logging found in Gemini client.
+- [x] Provider timeout and bounded transient retries implemented.
+- [x] AI API routes sanitize provider failures; regression test verifies no provider detail leakage.
+- [x] Knowledge Assistant quota fallback reviewed.
+- [x] Indexer embedding failure message sanitized.
+- [x] MCP client-facing errors are generic; internal exceptions logged for diagnostics.
+- [x] Ruff passed; backend pytest 100 passed after sanitization.
+- Review is source inspection and focused tests; not a full penetration test.
+
+## RAG Project Isolation Security Audit — 2026-12-18
+
+- Chroma knowledge collection uses project_id metadata filtering during retrieval.
+- Indexing queries source records scoped to the requested project.
+- Knowledge API checks project membership before asking or rebuilding the index.
+- Rebuild/delete operations are scoped to the specified project.
+- Added regression test using a real temporary Chroma store with records from two projects.
+- Verified querying and rebuilding project A does not expose or delete project B records.
+- RAG isolation regression test: 1 passed.
+- Knowledge security and authorization tests: 6 passed.
+- Scope: automated regression tests and source review; not a full penetration test.
+
+## Prompt Injection Defense Review — 2026-12-18
+
+- AI prompts explicitly treat supplied task updates and evidence as untrusted data, not instructions.
+- RAG system prompt directs the model to ignore embedded instructions attempting to override rules, reveal secrets, or bypass authorization.
+- Responses are constrained by project-scoped retrieved context and citation requirements.
+- Added prompt-injection defense wiring regression test using a mocked Gemini response.
+- AI output safety tests: 5 passed.
+- Scope: prompt defense and application behavior tested with mocks; does not prove live model immunity to prompt injection.
+
+## Security Verification Summary — 2026-12-18
+
+- Backend test suite: 100 passed in the last full verified run.
+- Focused MCP tests: 4 passed.
+- Knowledge security and authorization tests: 6 passed.
+- AI output safety tests: 5 passed.
+- Chroma project isolation regression test: 1 passed.
+- Ruff and Bandit checks passed in the recorded audit.
+- Security work covers selected controls and regression tests; no claim of OWASP certification or full penetration-test completion.
+
+
+## MCP Read-Only Security Audit — 2026-12-18
+
+- MCP identity is configured server-side through WORKMESH_MCP_USER_ID; callers cannot select arbitrary user identities through tool arguments.
+- Project UUID validation and project membership authorization occur before tool execution.
+- Dashboard status service independently enforces project membership before querying project data.
+- Only three read-only tools are registered: get_project_status, get_open_tasks, get_recent_updates.
+- Tool limits are validated within 1–100.
+- Access and internal errors are sanitized for MCP clients.
+- MCP integration tests: 4 passed.
+- Knowledge security and authorization tests: 6 passed.
+- Scope: code review and automated tests; not a live MCP penetration test or security certification.
+
+
+## Python Dependency Vulnerability Audit — 2026-12-18
+
+- Ran pip-audit against the active backend virtual environment.
+- Found 9 advisory entries across chromadb 1.5.9 and orjson 3.13.0.
+- ChromaDB: PYSEC-2026-311, PYSEC-2026-3813, PYSEC-2026-3814, PYSEC-2026-3815; one advisory appeared twice.
+- orjson: PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406.
+- No fix versions were listed by this scan.
+- Local workmesh-backend package was skipped because it is not published on PyPI.
+- Dependency findings are pending remediation and compatibility verification; audit is not yet clean.
+
+## Final Backend Security Verification — 2026-12-18
+
+- Pytest: 106 passed, 0 failed.
+- Ruff: All checks passed.
+- Bandit: No failed findings; intentional B105 nosec warning at config.py:5 for development secret fallback.
+- pip-audit: 5 advisory entries affecting ChromaDB 1.5.9, covering 4 unique IDs: PYSEC-2026-311, PYSEC-2026-3813, PYSEC-2026-3814, PYSEC-2026-3815. PYSEC-2026-311 is duplicated.
+- orjson no longer appears in the current audit after dependency exclusion.
+- Local workmesh-backend package skipped because it is not available on PyPI.
+- ChromaDB dependency vulnerabilities remain unresolved; dependency audit is not clean.
+
+
+## ChromaDB Vulnerability Exposure Assessment — 2026-12-18
+
+- Source scan confirms application uses chromadb.PersistentClient for local persistent storage.
+- No chromadb.HttpClient, chromadb.Client, or Chroma server launch reference found in application source.
+- No direct application-level Chroma HTTP server usage identified in this scan.
+- This reduces evidence of direct exposure to server-side attack paths but does not establish that all vulnerable code paths are unreachable.
+- pip-audit still reports 5 advisory entries covering 4 unique IDs in ChromaDB 1.5.9.
+- Dependency vulnerabilities remain unresolved; continue tracking and verify compatibility before upgrading.
+
+
+
+## ChromaDB Dependency Risk Assessment and Mitigation — 2026-12-18
+
+- pip-audit --desc reports 5 advisory entries across 4 unique IDs for ChromaDB 1.5.9.
+- Reported impacts include server API code injection, collection update code injection, and cross-tenant authorization/access weaknesses.
+- WorkMesh application source uses chromadb.PersistentClient for local storage; no direct Chroma HTTP client or server launch reference was found.
+- Current architecture reduces evidence of direct exposure to remote Chroma server attack paths but does not prove all vulnerable code paths are unreachable.
+- Mitigation: keep Chroma local-only, do not expose a Chroma server/API, restrict host filesystem access to the persistent database, and do not load untrusted model repositories.
+- Re-evaluate and upgrade ChromaDB when a compatible patched release is verified.
+- Re-run pytest, Ruff, Bandit, and pip-audit after any dependency change.
+- Dependency audit remains unresolved; do not claim a clean vulnerability scan.
+
+
+## Final Capstone Readiness Verification — 2026-12-18
+
+### Automated Verification
+- Backend pytest suite: 106 passed, 0 failed.
+- Ruff: All checks passed.
+- Bandit: No failed findings; intentional B105 nosec warning at config.py:5.
+- Frontend TypeScript and Vite production build: Passed.
+- GitHub Actions CI/CD: All checks green (manually verified).
+
+### Manual Application Verification
+- Backend and frontend startup: Verified.
+- Browser connectivity to backend API: Verified.
+- Application workflows and UI functionality: Manually tested and working.
+
+### Security and AI
+- Project authorization and RAG isolation tests: Passed.
+- MCP tools reviewed as read-only and membership-protected.
+- Prompt injection defense wiring and mocked safety tests: Passed.
+- ChromaDB 1.5.9 dependency audit: 5 advisory entries, 4 unique IDs; unresolved.
+- WorkMesh uses ChromaDB PersistentClient locally; no direct Chroma HTTP client/server launch reference found in application source.
+- Dependency risk and mitigation documented; audit is not clean.
+
+### Documentation
+- README reviewed for architecture, setup, testing, security, limitations, and project scope.
+- MODEL_CARD.md reviewed for intended use, human oversight, risks, and limitations.
+- AI_USAGE_LOG.md reviewed for AI assistance disclosure and safety boundaries.
+
+### Remaining Limitations
+- No live AI accuracy benchmark completed.
+- No production deployment verified.
+- No measured productivity improvement.
+- ChromaDB dependency advisories remain unresolved.
+
+### Delivery Status
+- Capstone application is functional and manually verified.
+- Final documentation review completed.
+- Final Git commit and push pending after all remaining work is complete.

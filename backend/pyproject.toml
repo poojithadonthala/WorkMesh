@@ -68,3 +68,6 @@ indent-style = "space"
 [tool.bandit]
 targets = ["src"]
 exclude_dirs = ["tests"]
+
+[tool.uv]
+exclude-dependencies = ["orjson"]

@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
@@ -19,8 +19,13 @@ def http_error(
     detail: str,
     code: str,
     field_errors: list[dict[str, str]] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> HTTPException:
-    return HTTPException(status_code=status_code, detail=error_payload(detail, code, field_errors))
+    return HTTPException(
+        status_code=status_code,
+        detail=error_payload(detail, code, field_errors),
+        headers=headers,
+    )
 
 
 def unauthorized(detail: str = "Authentication required.") -> HTTPException:

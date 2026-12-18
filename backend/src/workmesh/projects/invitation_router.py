@@ -1,12 +1,13 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from workmesh.api.deps import get_current_user
 from workmesh.auth.models import User
+from workmesh.core.rate_limit import RateLimitRule, enforce_rate_limit
 from workmesh.db.session import get_db
 from workmesh.projects import service
 from workmesh.projects.invitation_schemas import (
@@ -24,6 +25,8 @@ from workmesh.projects.invitation_schemas import (
 )
 
 router = APIRouter(tags=["invitations"])
+INVITE_REDEEM_RATE_LIMIT = RateLimitRule(name="invitation_redeem", limit=10, window_seconds=60)
+INVITE_CREATE_RATE_LIMIT = RateLimitRule(name="invitation_create", limit=20, window_seconds=60)
 
 
 @router.post(
@@ -34,9 +37,11 @@ router = APIRouter(tags=["invitations"])
 def create_invitation(
     project_id: UUID,
     _payload: InvitationCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    enforce_rate_limit(request, INVITE_CREATE_RATE_LIMIT, str(current_user.id), str(project_id))
     inv, plaintext = service.create_project_invitation(
         db, project_id=project_id, actor_user_id=current_user.id
     )
@@ -45,7 +50,7 @@ def create_invitation(
         project_id=inv.project_id,
         code=plaintext,
         code_prefix=inv.code_prefix,
-        status=inv.status,
+        status=inv.status,  # type: ignore[arg-type]
         expires_at=inv.expires_at,
         created_at=inv.created_at,
         created_by=inv.created_by,
@@ -66,16 +71,16 @@ def list_invitations(
     return InvitationListResponse(
         items=[
             InvitationListItem(
-                id=i.id,
-                project_id=i.project_id,
-                code_prefix=i.code_prefix,
-                status=i.status,
-                expires_at=i.expires_at,
-                revoked_at=i.revoked_at,
-                created_at=i.created_at,
-                last_used_at=i.last_used_at,
+                id=r.id,
+                project_id=r.project_id,
+                code_prefix=r.code_prefix,
+                status=r.status,  # type: ignore[arg-type]
+                expires_at=r.expires_at,
+                revoked_at=r.revoked_at,
+                created_at=r.created_at,
+                last_used_at=r.last_used_at,
             )
-            for i in rows
+            for r in rows
         ],
         limit=limit,
         offset=offset,
@@ -103,9 +108,11 @@ def revoke_invitation(
 @router.post("/api/v1/invitations/redeem", response_model=RedeemInvitationResponse, status_code=201)
 def redeem_invitation(
     payload: RedeemInvitationRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    enforce_rate_limit(request, INVITE_REDEEM_RATE_LIMIT, str(current_user.id))
     req, project, already_member = service.redeem_invitation_code(
         db, code=payload.code, requester=current_user
     )
@@ -114,10 +121,12 @@ def redeem_invitation(
             id=req.id,
             project_id=req.project_id,
             project_name=project.name,
-            status=req.status,
+            status=req.status,  # type: ignore[arg-type]
             requested_at=req.requested_at,
             resolved_at=req.resolved_at,
+            resolved_by=req.resolved_by,
         ),
+        project={"id": str(project.id), "name": project.name},
         already_member=already_member,
         message=(
             "Membership request submitted. A project manager must approve it "
@@ -259,8 +268,7 @@ def reject_membership_request(
             resolved_at=req.resolved_at,
             resolved_by=req.resolved_by,
         ),
-        message=(
-            "Membership request rejected. The requester can submit a new request "
-            "with a valid active invitation code."
-        ),
+        membership=None,
+        idempotent=False,
+        message="Membership request rejected.",
     )

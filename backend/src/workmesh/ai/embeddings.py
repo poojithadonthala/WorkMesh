@@ -41,14 +41,16 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
             continue
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:embedContent?key={api_key}"
+            f"{model}:embedContent"
         )
+        # Keep the key out of URLs, which are commonly logged by proxies and clients.
+        headers = {"x-goog-api-key": api_key}
         payload = {"model": f"models/{model}", "content": {"parts": [{"text": text}]}}
         last_err: Exception | None = None
         for attempt in range(3):
             try:
                 with httpx.Client(timeout=timeout) as client:
-                    resp = client.post(url, json=payload)
+                    resp = client.post(url, json=payload, headers=headers)
                 if resp.status_code >= 400:
                     if _is_transient(resp.status_code) and attempt < 2:
                         time.sleep(0.5 * (2**attempt))

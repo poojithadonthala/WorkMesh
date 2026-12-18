@@ -126,7 +126,7 @@ def rebuild_project_index(db: Session, *, project_id: UUID) -> dict[str, Any]:
     try:
         embeddings = embed_texts(all_texts)
     except EmbeddingProviderError as e:
-        raise RuntimeError(f"Embedding failed: {e}") from e
+        raise RuntimeError("Embedding provider failed during index rebuild.") from e
 
     # Filter out empty embeddings
     ids_f, texts_f, metas_f, embs_f = [], [], [], []

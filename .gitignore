@@ -47,3 +47,5 @@ backend/test-result.txt
 
 # TypeScript incremental build cache
 frontend/tsconfig.tsbuildinfo
+
+backend/.venv_broken/
