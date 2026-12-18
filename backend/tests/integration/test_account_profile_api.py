@@ -28,11 +28,17 @@ def test_profile_password_and_project_member_visibility(client: TestClient) -> N
     profile = client.patch(
         "/api/v1/auth/me",
         headers=employee_headers,
-        json={"full_name": "Employee One Updated", "designation": "Quality Engineer"},
+        json={
+            "full_name": "Employee One Updated",
+            "designation": "Quality Engineer",
+            "employee_id": "EMP-204",
+        },
     )
     assert profile.status_code == 200, profile.text
-    assert profile.json()["full_name"] == "Employee One Updated"
-    assert profile.json()["designation"] == "Quality Engineer"
+    body = profile.json()
+    assert body["full_name"] == "Employee One Updated"
+    assert body["designation"] == "Quality Engineer"
+    assert body["employee_id"] == "EMP-204"
 
     project = client.post(
         "/api/v1/projects",
@@ -47,29 +53,35 @@ def test_profile_password_and_project_member_visibility(client: TestClient) -> N
         json={"email": "employee@example.com", "role": "employee"},
     )
     assert added.status_code == 201, added.text
-    assert added.json()["designation"] == "Quality Engineer"
+    added_body = added.json()
+    assert added_body["designation"] == "Quality Engineer"
+    assert added_body["employee_id"] == "EMP-204"
 
     members = client.get(f"/api/v1/projects/{project_id}/members", headers=manager_headers)
     assert members.status_code == 200, members.text
     employee = next(
-        item for item in members.json()["items"]
-        if item["email"] == "employee@example.com"
+        item for item in members.json()["items"] if item["email"] == "employee@example.com"
     )
     assert employee["designation"] == "Quality Engineer"
+    assert employee["employee_id"] == "EMP-204"
 
     hidden = client.get(f"/api/v1/projects/{project_id}/members", headers=outsider_headers)
     assert hidden.status_code == 404
 
     # The self-profile endpoint has no user ID parameter; a member cannot edit another member.
     changed = client.patch(
-        "/api/v1/auth/me", headers=manager_headers, json={"designation": "Project Lead"}
+        "/api/v1/auth/me",
+        headers=manager_headers,
+        json={"designation": "Project Lead", "employee_id": "MGR-001"},
     )
     assert changed.status_code == 200, changed.text
+    assert changed.json()["employee_id"] == "MGR-001"
     refreshed = client.get(f"/api/v1/projects/{project_id}/members", headers=manager_headers)
     unchanged_employee = next(
         item for item in refreshed.json()["items"] if item["email"] == "employee@example.com"
     )
     assert unchanged_employee["designation"] == "Quality Engineer"
+    assert unchanged_employee["employee_id"] == "EMP-204"
 
 
 def test_change_password_requires_current_password_and_only_updates_own_account(
@@ -94,11 +106,17 @@ def test_change_password_requires_current_password_and_only_updates_own_account(
     assert changed.json()["message"] == "Your password has been changed. Please sign in again."
     stale_session = client.get("/api/v1/auth/me", headers=headers)
     assert stale_session.status_code == 401
-    assert client.post(
-        "/api/v1/auth/login",
-        json={"email": "password@example.com", "password": "password123"},
-    ).status_code == 401
-    assert client.post(
-        "/api/v1/auth/login",
-        json={"email": "password@example.com", "password": "newpassword456"},
-    ).status_code == 200
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "password@example.com", "password": "password123"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "password@example.com", "password": "newpassword456"},
+        ).status_code
+        == 200
+    )

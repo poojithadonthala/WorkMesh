@@ -133,11 +133,11 @@ export function WorkUpdateForm({ taskId, onSubmitted }: Props) {
       <h3>Submit work update</h3>
       <form onSubmit={submit} aria-label="Work update form" style={{ display: "grid", gap: 8, maxWidth: 640 }}>
         <label>
-          Completed work <span className="field-hint">Required · up to 5,000 characters</span>
+          Completed work <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required · up to 5,000 characters</span>
           <textarea aria-label="Completed work" value={completedWork} onChange={(e) => setCompletedWork(e.target.value)} placeholder="What did you finish since the last update?" rows={3} maxLength={5000} required />
         </label>
         <label>
-          Current work <span className="field-hint">Required · up to 5,000 characters</span>
+          Current work <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required · up to 5,000 characters</span>
           <textarea aria-label="Current work" value={currentWork} onChange={(e) => setCurrentWork(e.target.value)} placeholder="What are you working on now?" rows={3} maxLength={5000} required />
         </label>
         <label>
@@ -153,11 +153,11 @@ export function WorkUpdateForm({ taskId, onSubmitted }: Props) {
           </select>
         </label>
         <label>
-          Blocker <span className="field-hint">Required · enter “No blockers” if clear</span>
+          Blocker <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required · enter “No blockers” if clear</span>
           <textarea aria-label="Blocker" value={blocker} onChange={(e) => setBlocker(e.target.value)} placeholder="What is slowing you down? If nothing, write “No blockers.”" rows={3} maxLength={5000} required />
         </label>
         <label>
-          Next step <span className="field-hint">Required · up to 5,000 characters</span>
+          Next step <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required · up to 5,000 characters</span>
           <textarea aria-label="Next step" value={nextStep} onChange={(e) => setNextStep(e.target.value)} placeholder="What will you do next?" rows={3} maxLength={5000} required />
         </label>
         <label>
@@ -168,6 +168,7 @@ export function WorkUpdateForm({ taskId, onSubmitted }: Props) {
           Evidence text <span className="field-hint">Optional · up to 50,000 characters</span>
           <textarea aria-label="Document text" value={documentText} onChange={(e) => setDocumentText(e.target.value)} placeholder="Paste a relevant excerpt or supporting note." maxLength={50000} rows={4} />
         </label>
+        <p className="form-required-note"><span className="required-mark" aria-hidden="true">*</span> Required field</p>
         <button className="primary" type="submit" disabled={busy}>{busy ? "Saving update…" : "＋ Share task update"}</button>
       </form>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}

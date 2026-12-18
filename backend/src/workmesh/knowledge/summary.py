@@ -1,4 +1,3 @@
-
 """Authorized, database-backed project summaries."""
 
 from __future__ import annotations
@@ -30,25 +29,19 @@ def get_project_summary(
         user_id=actor_id,
     )
 
-    project = db.scalar(
-        select(Project).where(Project.id == project_id)
-    )
+    project = db.scalar(select(Project).where(Project.id == project_id))
 
     if project is None:
         return {"project_id": str(project_id), "available": False}
 
     recent_limit = max(1, min(recent_limit, 50))
 
-    task_total = db.scalar(
-        select(func.count())
-        .select_from(Task)
-        .where(Task.project_id == project_id)
-    ) or 0
+    task_total = (
+        db.scalar(select(func.count()).select_from(Task).where(Task.project_id == project_id)) or 0
+    )
 
     task_statuses = db.execute(
-        select(Task.status, func.count())
-        .where(Task.project_id == project_id)
-        .group_by(Task.status)
+        select(Task.status, func.count()).where(Task.project_id == project_id).group_by(Task.status)
     ).all()
 
     task_priorities = db.execute(
@@ -57,11 +50,12 @@ def get_project_summary(
         .group_by(Task.priority)
     ).all()
 
-    update_total = db.scalar(
-        select(func.count())
-        .select_from(WorkUpdate)
-        .where(WorkUpdate.project_id == project_id)
-    ) or 0
+    update_total = (
+        db.scalar(
+            select(func.count()).select_from(WorkUpdate).where(WorkUpdate.project_id == project_id)
+        )
+        or 0
+    )
 
     update_statuses = db.execute(
         select(WorkUpdate.status, func.count())
@@ -75,48 +69,59 @@ def get_project_summary(
         .group_by(WorkUpdate.priority)
     ).all()
 
-    blocker_total = db.scalar(
-        select(func.count())
-        .select_from(WorkUpdate)
-        .where(
-            WorkUpdate.project_id == project_id,
-            func.length(func.trim(WorkUpdate.blocker)) > 0,
+    blocker_total = (
+        db.scalar(
+            select(func.count())
+            .select_from(WorkUpdate)
+            .where(
+                WorkUpdate.project_id == project_id,
+                func.length(func.trim(WorkUpdate.blocker)) > 0,
+            )
         )
-    ) or 0
+        or 0
+    )
 
-    recent_updates = db.execute(
-        select(
-            WorkUpdate.id,
-            WorkUpdate.task_id,
-            Task.title.label("task_title"),
-            WorkUpdate.status,
-            WorkUpdate.priority,
-            WorkUpdate.blocker,
-            WorkUpdate.next_step,
-            WorkUpdate.completed_work,
-            WorkUpdate.current_work,
-            WorkUpdate.created_at,
+    recent_updates = (
+        db.execute(
+            select(
+                WorkUpdate.id,
+                WorkUpdate.task_id,
+                Task.title.label("task_title"),
+                WorkUpdate.status,
+                WorkUpdate.priority,
+                WorkUpdate.blocker,
+                WorkUpdate.next_step,
+                WorkUpdate.completed_work,
+                WorkUpdate.current_work,
+                WorkUpdate.created_at,
+            )
+            .join(Task, Task.id == WorkUpdate.task_id)
+            .where(WorkUpdate.project_id == project_id)
+            .order_by(WorkUpdate.created_at.desc())
+            .limit(recent_limit)
         )
-        .join(Task, Task.id == WorkUpdate.task_id)
-        .where(WorkUpdate.project_id == project_id)
-        .order_by(WorkUpdate.created_at.desc())
-        .limit(recent_limit)
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
 
-    recent_tasks = db.execute(
-        select(
-            Task.id,
-            Task.title,
-            Task.status,
-            Task.priority,
-            Task.assignee_id,
-            Task.created_at,
-            Task.updated_at,
+    recent_tasks = (
+        db.execute(
+            select(
+                Task.id,
+                Task.title,
+                Task.status,
+                Task.priority,
+                Task.assignee_id,
+                Task.created_at,
+                Task.updated_at,
+            )
+            .where(Task.project_id == project_id)
+            .order_by(Task.updated_at.desc())
+            .limit(recent_limit)
         )
-        .where(Task.project_id == project_id)
-        .order_by(Task.updated_at.desc())
-        .limit(recent_limit)
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
 
     return {
         "available": True,
@@ -143,20 +148,10 @@ def get_project_summary(
                 **dict(task),
                 "id": str(task["id"]),
                 "assignee_id": (
-                    str(task["assignee_id"])
-                    if task["assignee_id"] is not None
-                    else None
+                    str(task["assignee_id"]) if task["assignee_id"] is not None else None
                 ),
-                "created_at": (
-                    task["created_at"].isoformat()
-                    if task["created_at"]
-                    else None
-                ),
-                "updated_at": (
-                    task["updated_at"].isoformat()
-                    if task["updated_at"]
-                    else None
-                ),
+                "created_at": (task["created_at"].isoformat() if task["created_at"] else None),
+                "updated_at": (task["updated_at"].isoformat() if task["updated_at"] else None),
             }
             for task in recent_tasks
         ],
@@ -165,11 +160,7 @@ def get_project_summary(
                 **dict(update),
                 "id": str(update["id"]),
                 "task_id": str(update["task_id"]),
-                "created_at": (
-                    update["created_at"].isoformat()
-                    if update["created_at"]
-                    else None
-                ),
+                "created_at": (update["created_at"].isoformat() if update["created_at"] else None),
             }
             for update in recent_updates
         ],
@@ -217,12 +208,14 @@ def format_database_fallback(
         for priority, count in sorted(task_priorities.items()):
             lines.append(f"  - {priority}: {count}")
 
-    lines.extend([
-        "",
-        "## Work Updates",
-        f"- **Total updates:** {updates['total']}",
-        f"- **Blocker reports:** {updates['blocker_reports']}",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Work Updates",
+            f"- **Total updates:** {updates['total']}",
+            f"- **Blocker reports:** {updates['blocker_reports']}",
+        ]
+    )
 
     if updates["by_status"]:
         lines.append("- **Update status breakdown:**")
@@ -242,37 +235,35 @@ def format_database_fallback(
         lines.extend(["", "## Recently Updated Tasks"])
         for index, task in enumerate(recent_tasks[:10], start=1):
             lines.append(
-                f"- **{task['title']}** — "
-                f"{task['status']}, priority {task['priority']} "
-                f"[T{index}]"
+                f"- **{task['title']}** — {task['status']}, priority {task['priority']} [T{index}]"
             )
-            citations.append({
-                "index": f"T{index}",
-                "source_type": "task",
-                "source_id": task["id"],
-                "title": task["title"],
-                "created_at": task.get("updated_at"),
-            })
+            citations.append(
+                {
+                    "index": f"T{index}",
+                    "source_type": "task",
+                    "source_id": task["id"],
+                    "title": task["title"],
+                    "created_at": task.get("updated_at"),
+                }
+            )
 
     if recent_updates:
         lines.extend(["", "## Recent Work Updates"])
         for index, update in enumerate(recent_updates[:10], start=1):
             title = update.get("task_title") or "Project task"
             update_text = (
-                update.get("current_work")
-                or update.get("completed_work")
-                or "Update submitted"
+                update.get("current_work") or update.get("completed_work") or "Update submitted"
             )
-            lines.append(
-                f"- **{title}** ? {update_text} [U{index}]"
+            lines.append(f"- **{title}** ? {update_text} [U{index}]")
+            citations.append(
+                {
+                    "index": f"U{index}",
+                    "source_type": "work_update",
+                    "source_id": update["id"],
+                    "title": title,
+                    "created_at": update.get("created_at"),
+                }
             )
-            citations.append({
-                "index": f"U{index}",
-                "source_type": "work_update",
-                "source_id": update["id"],
-                "title": title,
-                "created_at": update.get("created_at"),
-            })
 
     return {
         "answer": "\n".join(lines),

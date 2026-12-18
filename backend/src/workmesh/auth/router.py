@@ -31,6 +31,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> Registe
         email=user.email,
         full_name=user.full_name,
         designation=user.designation,
+        employee_id=user.employee_id,
         message="Account created. You can sign in now.",
     )
 
@@ -47,6 +48,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
             email=user.email,
             full_name=user.full_name,
             designation=user.designation,
+            employee_id=user.employee_id,
         ),
         message="Signed in successfully.",
     )
@@ -59,6 +61,7 @@ def me(current_user: User = Depends(get_current_user)) -> MeResponse:
         email=current_user.email,
         full_name=current_user.full_name,
         designation=current_user.designation,
+        employee_id=current_user.employee_id,
     )
 
 
@@ -74,6 +77,7 @@ def update_me(
         email=user.email,
         full_name=user.full_name,
         designation=user.designation,
+        employee_id=user.employee_id,
     )
 
 

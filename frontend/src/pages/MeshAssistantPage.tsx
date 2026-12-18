@@ -203,7 +203,7 @@ export function MeshAssistantPage({ projectId, onBack }: Props) {
           project knowledge. Answers are grounded in authorized evidence.
           AI suggestions require human review.
         </p>
-        </div><button className="back-button" onClick={onBack}>← Project overview</button>
+        </div><button className="back-button" onClick={onBack} aria-label="Back to overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>Overview</button>
       </section>
 
       {!result && !busy && <section className="assistant-welcome"><span className="welcome-spark">✧</span><h2>Your project, understood.</h2><p>Ask about the work your team has shared. I’ll connect the answer to project evidence and show where it came from.</p><div className="suggested-prompts"><button onClick={() => setQuestion("What is the current project progress?")}>How is the project progressing? <span>→</span></button><button onClick={() => setQuestion("What blockers need attention right now?")}>Which blockers need attention? <span>→</span></button><button onClick={() => setQuestion("What are the latest next steps?")}>What are the latest next steps? <span>→</span></button></div></section>}

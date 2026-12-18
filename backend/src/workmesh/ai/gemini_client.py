@@ -1,4 +1,3 @@
-
 """Gemini provider adapter.
 
 - Uses environment-based configuration (no keys in code).
@@ -74,8 +73,10 @@ def call_gemini_text(
 
     for attempt in range(max_retries + 1):
         try:
+            started_at = time.perf_counter()
             with httpx.Client(timeout=timeout) as client:
                 resp = client.post(url, json=payload)
+            elapsed_ms = round((time.perf_counter() - started_at) * 1000, 2)
 
             if resp.status_code >= 400:
                 try:
@@ -91,8 +92,7 @@ def call_gemini_text(
                     continue
 
                 raise AIProviderError(
-                    f"Gemini HTTP {resp.status_code} "
-                    f"({error_status}): {error_message[:300]}"
+                    f"Gemini HTTP {resp.status_code} ({error_status}): {error_message[:300]}"
                 )
 
             data = resp.json()
@@ -100,6 +100,17 @@ def call_gemini_text(
 
             if not text:
                 raise AIProviderError("AI provider returned empty output.")
+
+            usage = data.get("usageMetadata", {})
+            print(
+                "[Gemini telemetry] "
+                f"model={ai_settings.gemini_model} "
+                f"prompt_tokens={usage.get('promptTokenCount', 'unknown')} "
+                f"output_tokens={usage.get('candidatesTokenCount', 'unknown')} "
+                f"total_tokens={usage.get('totalTokenCount', 'unknown')} "
+                f"latency_ms={elapsed_ms} "
+                f"http_status={resp.status_code}"
+            )
 
             return text
 
@@ -110,9 +121,7 @@ def call_gemini_text(
                 time.sleep(0.5 * (2**attempt))
                 continue
 
-            raise AIProviderError(
-                "AI provider is unavailable or timed out."
-            ) from e
+            raise AIProviderError("AI provider is unavailable or timed out.") from e
 
         except AIProviderError:
             raise

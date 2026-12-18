@@ -18,6 +18,7 @@ def _admin_sa_url(sa_url: str) -> str:
 def _db_sa_url(sa_url: str, dbname: str) -> str:
     return make_url(sa_url).set(database=dbname).render_as_string(hide_password=False)
 
+
 @pytest.mark.integration
 def test_alembic_upgrade_and_constraints(pg_server: dict[str, str]) -> None:
     """Run real Alembic migrations on a temporary pgserver Postgres and verify key constraints."""
@@ -84,6 +85,7 @@ def test_alembic_upgrade_and_constraints(pg_server: dict[str, str]) -> None:
             .all()
         )
         assert "designation" in user_columns
+        assert "employee_id" in user_columns
 
         # unique email
         conn.execute(

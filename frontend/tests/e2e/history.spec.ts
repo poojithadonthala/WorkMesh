@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+﻿import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
 type Proc = ReturnType<typeof spawn>;
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -221,12 +221,21 @@ async function submitUpdate(
 }
 
 async function uiLogin(page: Page, email: string, password: string) {
-  await page.goto(uiBase);
-  await page.getByRole("heading", { name: "Sign in" }).waitFor();
+  console.log("LOGIN: goto");
+  await page.goto(uiBase, { waitUntil: "domcontentloaded", timeout: 15000 });
+  console.log("LOGIN: waiting Sign in");
+  await page.getByRole("heading", { name: "Sign in" }).waitFor({ timeout: 15000 });
+  console.log("LOGIN: filling credentials");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  console.log("LOGIN: clicking Sign in");
+  await page.getByRole("button", { name: "Sign in" }).click({ timeout: 15000 });
+  await page.waitForTimeout(2000);
+  console.log("LOGIN URL AFTER CLICK:", page.url());
+  console.log("LOGIN VISIBLE TEXT:", (await page.locator("body").innerText()).slice(0, 3000));
+  console.log("LOGIN: waiting Projects");
+  await page.getByRole("button", { name: "Account" }).waitFor({ timeout: 15000 });
+  console.log("LOGIN: completed");
 }
 
 test.describe("US4 history workflow", () => {
@@ -255,6 +264,10 @@ test.describe("US4 history workflow", () => {
         role: "employee",
       });
       expect(addRes.status(), await addRes.text()).toBe(201);
+      const empProjectsRes = await request.get(`${apiBase}/api/v1/projects?limit=20&offset=0`, {
+        headers: { Authorization: `Bearer ${emp.token}` },
+      });
+      console.log("EMPLOYEE PROJECT LIST:", await empProjectsRes.text());
 
       const taskA = await createTask(request, project.id, mgr.token, `Task A ${suffix}`, emp.user.id, "todo", "medium");
       const taskB = await createTask(request, project.id, mgr.token, `Task B ${suffix}`, mgr.user.id, "in_progress", "low");
@@ -265,9 +278,18 @@ test.describe("US4 history workflow", () => {
       await submitUpdate(request, taskA.id, emp.token, "gamma", "in_progress");
       await submitUpdate(request, taskC.id, emp.token, "blocked-work", "blocked");
 
+      page.on("console", (msg) => console.log("BROWSER CONSOLE:", msg.type(), msg.text()));
+      page.on("pageerror", (err) => console.log("BROWSER ERROR:", err.message));
       await uiLogin(page, employee.email, employee.password);
-      await page.getByRole("button", { name: "Open" }).first().click();
-      await page.getByRole("button", { name: "Open history" }).click();
+      console.log("AFTER LOGIN URL:", page.url());
+      page.setDefaultTimeout(15000);
+      console.log("E2E: clicking Open project");
+      await page.getByRole("button", { name: "Open project" }).first().click();
+      console.log("E2E: project opened");
+      console.log("E2E: waiting Open history");
+      await page.getByRole("button", { name: "Project activity", exact: true }).waitFor({ timeout: 15000 });
+      console.log("E2E: clicking Open history");
+      await page.getByRole("button", { name: "Project activity", exact: true }).click();
       await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
       await expect(page.getByLabel("Project filter")).toHaveValue(project.id);
 

@@ -28,6 +28,8 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
     user = User(
         email=email,
         full_name=full_name,
+        designation=payload.designation,
+        employee_id=payload.employee_id,
         password_hash=hash_password(payload.password),
         is_active=True,
     )
@@ -57,6 +59,8 @@ def update_profile(db: Session, *, user: User, payload: ProfileUpdateRequest) ->
         user.full_name = payload.full_name
     if "designation" in fields:
         user.designation = payload.designation
+    if "employee_id" in fields:
+        user.employee_id = payload.employee_id
     db.commit()
     db.refresh(user)
     return user

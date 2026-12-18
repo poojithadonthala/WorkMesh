@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+﻿import { expect, test, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
 type Proc = ReturnType<typeof spawn>;
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -171,20 +171,18 @@ async function uiLogin(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Your projects" }).waitFor();
 }
 
 test.describe("US1 invitations workflow (E2E)", () => {
   test("manager generates/revokes and employee redeems via UI flows", async ({ page }) => {
-    test.setTimeout(240000);
-    await startProcesses();
+    test.setTimeout(60000);
+    await startProcesses(); console.log("CHECKPOINT: servers started");
     try {
       const suffix = Date.now();
       const managerEmail = `mgr_inv_${suffix}@example.com`;
       const employeeEmail = `emp_inv_${suffix}@example.com`;
       const password = "password123";
-
-      // Register manager
       await page.goto(uiBase);
       await page.getByRole("button", { name: "Create one" }).click();
       await page.getByLabel("Full name").fill("Inv Manager");
@@ -192,48 +190,30 @@ test.describe("US1 invitations workflow (E2E)", () => {
       await page.getByLabel("Password").fill(password);
       await page.getByRole("button", { name: "Register" }).click();
       await page.getByRole("heading", { name: "Sign in" }).waitFor();
-
-      // Login manager
       await uiLogin(page, managerEmail, password);
-
-      // Create project
-      await page.getByLabel("Name").fill(`InvProj ${suffix}`);
+      await page.getByLabel("Project name").fill(`InvProj ${suffix}`);
       await page.getByRole("button", { name: "Create project" }).click();
-      await expect(page.getByText(`InvProj ${suffix}`)).toBeVisible();
-
-      // Open project
-      await page.getByRole("button", { name: "Open" }).first().click();
-      await page.getByRole("heading", { name: "Project members" }).waitFor();
-
-      // Generate invitation
+      await expect(page.getByRole("heading", { name: `InvProj ${suffix}` })).toBeVisible();
+      await page.getByRole("button", { name: "Members" }).click();
+      await expect(page.getByRole("heading", { name: "Invitations" })).toBeVisible({ timeout: 10000 });
       await page.getByRole("button", { name: "Generate invitation code" }).click();
-      const codeBox = page.locator("text=One-time code").first();
+      const codeBox = page.getByText("Copy this one-time code now:").first();
       await expect(codeBox).toBeVisible();
       const codeText = await page.locator("code").first().innerText();
       expect(codeText.length).toBeGreaterThan(10);
-
-      // Revoke it
-      await page.getByRole("button", { name: "Revoke" }).first().click();
+      await page.getByRole("button", { name: "Revoke invite" }).first().click();
       // after revoke, status should show revoked (best effort)
       await expect(page.getByText(/revoked/i)).toBeVisible();
-
-      // Sign out manager
       await page.getByRole("button", { name: "Sign out" }).click();
-
-      // Register employee
       await page.getByRole("button", { name: "Create one" }).click();
       await page.getByLabel("Full name").fill("Inv Employee");
       await page.getByLabel("Email").fill(employeeEmail);
       await page.getByLabel("Password").fill(password);
       await page.getByRole("button", { name: "Register" }).click();
       await page.getByRole("heading", { name: "Sign in" }).waitFor();
-
-      // Login employee
       await uiLogin(page, employeeEmail, password);
-
-      // Try to join with revoked code -> expect generic not found style error
-      await page.getByPlaceholder("Paste invitation code").fill(codeText);
-      await page.getByRole("button", { name: "Join project" }).click();
+      await page.getByPlaceholder("Paste your invitation code").fill(codeText);
+      await page.getByRole("button", { name: "Join workspace" }).click();
       await expect(page.getByText(/not found/i)).toBeVisible();
 
     } finally {

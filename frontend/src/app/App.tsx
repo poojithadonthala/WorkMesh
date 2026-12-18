@@ -139,26 +139,32 @@ export function App() {
       {authenticated && navOpen && <button aria-label="Close navigation" className="nav-backdrop" onClick={() => setNavOpen(false)} />}
       {authenticated && <aside className={`sidebar${navOpen ? " nav-open" : ""}`}>
         <button className="brand" onClick={() => navigate("projects")} aria-label="WorkMesh home"><span className="brand-mark">W</span><span>workmesh</span></button>
-        <div className="workspace-label">WORKSPACE</div>
         <nav aria-label="Main navigation">
-          <button title="Projects" className={view.name === "projects" ? "nav-item active" : "nav-item"} onClick={() => navigate("projects")}><NavIcon name="projects"/><span>Projects</span></button>
-          <button title="Overview" className={view.name === "project" || view.name === "dashboard" ? "nav-item active" : "nav-item"} onClick={() => navigate("project")} disabled={!projectId}><NavIcon name="overview"/><span>Overview</span></button>
-          <button title="Tasks" className={view.name === "tasks" || view.name === "taskDetail" ? "nav-item active" : "nav-item"} onClick={() => navigate("tasks")} disabled={!projectId}><NavIcon name="tasks"/><span>Tasks</span></button>
-          <button title="Project activity" className={view.name === "history" ? "nav-item active" : "nav-item"} onClick={() => navigate("history")} disabled={!projectId}><NavIcon name="activity"/><span>Project activity</span></button>
-          <button title="Knowledge Assistant" className={view.name === "assistant" ? "nav-item active" : "nav-item"} onClick={() => navigate("assistant")} disabled={!projectId}><NavIcon name="assistant"/><span>Knowledge Assistant</span></button>
-          <button title="Account" className={view.name === "account" ? "nav-item active" : "nav-item"} onClick={() => navigate("account")}><NavIcon name="account"/><span>Account</span></button>
+          <div className="nav-section">
+            <p className="nav-section-label">WORKSPACE</p>
+            <button title="Projects" className={view.name === "projects" ? "nav-item active" : "nav-item"} onClick={() => navigate("projects")}><NavIcon name="projects"/><span>Projects</span></button>
+            <button title="Account" className={view.name === "account" ? "nav-item active" : "nav-item"} onClick={() => navigate("account")}><NavIcon name="account"/><span>Account</span></button>
+          </div>
+          <div className="nav-section">
+            <p className="nav-section-label">PROJECT</p>
+            {!projectId && <p className="nav-context-note" role="status">Open a project to access its sections.</p>}
+            <button title="Overview" className={view.name === "project" || view.name === "dashboard" ? "nav-item active" : "nav-item"} onClick={() => navigate("dashboard")} disabled={!projectId}><NavIcon name="overview"/><span>Overview</span></button>
+            <button title="Tasks" className={view.name === "tasks" || view.name === "taskDetail" ? "nav-item active" : "nav-item"} onClick={() => navigate("tasks")} disabled={!projectId}><NavIcon name="tasks"/><span>Tasks</span></button>
+            <button title="Project activity" className={view.name === "history" ? "nav-item active" : "nav-item"} onClick={() => navigate("history")} disabled={!projectId}><NavIcon name="activity"/><span>Project activity</span></button>
+            <button title="Knowledge Assistant" className={view.name === "assistant" ? "nav-item active" : "nav-item"} onClick={() => navigate("assistant")} disabled={!projectId}><NavIcon name="assistant"/><span>Knowledge Assistant</span></button>
+          </div>
         </nav>
         <div className="sidebar-bottom"><div className="profile-avatar">{userLabel.slice(0,1).toUpperCase() || "W"}</div><div className="profile-copy"><strong>{userLabel.split(" (")[0] || "Your account"}</strong><span>Workspace member</span></div><button className="icon-button" aria-label="Sign out" onClick={doLogout}><NavIcon name="logout"/></button></div>
       </aside>}
       <div className="app-main">
       <header className="topbar">
-        <div className="topbar-leading">{authenticated && <button className="icon-button nav-menu-button" aria-label="Open navigation" onClick={() => setNavOpen(true)}><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}{authenticated && <button className="icon-button sidebar-toggle" aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setSidebarCollapsed((value) => !value)}><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14m4-7 3-3m-3 3 3 3"/></svg></button>}<div className="breadcrumb">{authenticated ? <><button className="breadcrumb-link" onClick={() => navigate("projects")}>Workspace</button>{projectId && <><b>/</b><button className="breadcrumb-link" onClick={() => navigate("project")}>{projectLabel || "Project"}</button><b>/</b><span>{view.name === "taskDetail" ? "Task details" : view.name === "tasks" ? "Tasks" : view.name === "history" ? "Project activity" : view.name === "assistant" ? "Knowledge Assistant" : view.name === "dashboard" ? "Dashboard" : "Overview"}</span></>}</> : <strong className="auth-brand">WorkMesh</strong>}</div></div>
+        <div className="topbar-leading">{authenticated && <button className="icon-button nav-menu-button" aria-label="Open navigation" onClick={() => setNavOpen(true)}><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}{authenticated && <button className="icon-button sidebar-toggle" aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setSidebarCollapsed((value) => !value)}><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14m4-7 3-3m-3 3 3 3"/></svg></button>}<div className="breadcrumb">{authenticated ? <><button className="breadcrumb-link" onClick={() => navigate("projects")}>Workspace</button>{projectId && <><b>/</b><button className="breadcrumb-link" onClick={() => navigate("dashboard")}>{projectLabel || "Project"}</button><b>/</b><span>{view.name === "taskDetail" ? "Task details" : view.name === "tasks" ? "Tasks" : view.name === "history" ? "Project activity" : view.name === "assistant" ? "Knowledge Assistant" : view.name === "project" ? "Members" : "Overview"}</span></>}</> : <strong className="auth-brand">WorkMesh</strong>}</div></div>
         {authenticated && <div className="topbar-actions"><span className="topbar-user">{userLabel.split(" (")[0]}</span><div className="topbar-avatar">{userLabel.slice(0,1).toUpperCase() || "W"}</div></div>}
       </header>
       {view.name === "login" && <LoginPage notice={authNotice} onLoggedIn={onLoggedIn} onGoRegister={() => setView({ name: "register" })} />}
       {view.name === "register" && <RegisterPage onRegistered={() => setView({ name: "login" })} onGoLogin={() => setView({ name: "login" })} />}
-      {view.name === "projects" && <ProjectsPage onOpenProject={(nextProjectId) => { window.location.hash = `/projects/${nextProjectId}`; setView({ name: "project", projectId: nextProjectId }); }} />}
-      {view.name === "account" && userProfile && <AccountPage user={userProfile} onProfileUpdated={(updated) => { setUserProfile(updated); setUserLabel(`${updated.full_name} (${updated.email})`); }} onPasswordChanged={finishPasswordChange} onOpenProject={(nextProjectId) => { window.location.hash = `/projects/${nextProjectId}`; setView({ name: "project", projectId: nextProjectId }); }} />}
+      {view.name === "projects" && <ProjectsPage onOpenProject={(nextProjectId) => { window.location.hash = `/projects/${nextProjectId}/dashboard`; setView({ name: "dashboard", projectId: nextProjectId }); }} />}
+      {view.name === "account" && userProfile && <AccountPage user={userProfile} onProfileUpdated={(updated) => { setUserProfile(updated); setUserLabel(`${updated.full_name} (${updated.email})`); }} onPasswordChanged={finishPasswordChange} onOpenProject={(nextProjectId) => { window.location.hash = `/projects/${nextProjectId}/dashboard`; setView({ name: "dashboard", projectId: nextProjectId }); }} />}
       {view.name === "project" && (
         <ProjectMembersPage
           projectId={view.projectId}
@@ -193,6 +199,7 @@ export function App() {
         <DashboardPage
           projectId={view.projectId}
           onBack={() => navigate("project")}
+          onOpenMembers={() => navigate("project")}
         />
       )}
       {view.name === "assistant" && (

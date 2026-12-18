@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+﻿import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
 type Proc = ReturnType<typeof spawn>;
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -188,7 +188,7 @@ async function uiLogin(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Your projects" }).waitFor();
 }
 
 async function submitUpdate(page: Page, currentWork: string, options: { url?: string; text?: string } = {}) {
@@ -202,7 +202,7 @@ async function submitUpdate(page: Page, currentWork: string, options: { url?: st
   await page.getByLabel("Document text").fill(options.text ?? "");
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/api/v1/tasks/") && r.url().endsWith("/updates") && r.request().method() === "POST"),
-    page.getByRole("button", { name: "Submit update" }).click(),
+    page.getByRole("button", { name: "Share task update" }).click(),
   ]);
 }
 
@@ -256,12 +256,32 @@ test.describe("US3 work updates workflow", () => {
 
       // Assigned employee opens task detail through the UI.
       await uiLogin(page, employee.email, employee.password);
-      await page.getByRole("button", { name: "Open" }).first().click();
-      await page.getByRole("button", { name: "Open tasks" }).click();
-      await page.getByRole("heading", { name: `Tasks - Update Project ${suffix}` }).waitFor();
-      await page.locator("article", { hasText: taskTitle }).getByRole("button", { name: "View details" }).click();
-      await expect(page.getByRole("heading", { name: `Task - ${taskTitle}` })).toBeVisible();
-      await expect(page.locator("form[aria-label='Work update form']")).toBeVisible();
+      console.log("US3 CHECKPOINT: before Open project");
+await page.getByRole("button", { name: "Open project" }).first().click();
+console.log("US3 CHECKPOINT: project opened");
+      console.log("US3 CHECKPOINT: before Open tasks");
+await page.getByRole("button", { name: "Tasks", exact: true }).click();
+console.log("US3 CHECKPOINT: tasks opened");
+      console.log("US3 CHECKPOINT: waiting for Tasks heading");
+await page.getByRole("heading", { name: `Tasks - Update Project ${suffix}` }).waitFor({ timeout: 15000 });
+console.log("US3 CHECKPOINT: Tasks heading visible");
+      console.log("US3 CHECKPOINT: locating task card");
+      const updateTaskCard = page.locator("article", { hasText: taskTitle });
+      await expect(updateTaskCard).toHaveCount(1, { timeout: 15000 });
+      console.log("US3 CHECKPOINT: task card found");
+
+      const detailButton = updateTaskCard.getByRole("button", { name: "View details" });
+      await expect(detailButton).toBeVisible({ timeout: 15000 });
+      console.log("US3 CHECKPOINT: View details visible");
+
+      await detailButton.click({ timeout: 15000 });
+      console.log("US3 CHECKPOINT: View details clicked");
+
+      await expect(page.getByRole("heading", { name: `Task - ${taskTitle}` })).toBeVisible({ timeout: 15000 });
+      console.log("US3 CHECKPOINT: task detail heading visible");
+
+      await expect(page.locator("form[aria-label='Work update form']")).toBeVisible({ timeout: 15000 });
+      console.log("US3 CHECKPOINT: work update form visible");
 
       // Invalid evidence URL is rejected with a visible validation error.
       await page.getByLabel("Completed work").fill("Completed registration API");
@@ -269,30 +289,37 @@ test.describe("US3 work updates workflow", () => {
       await page.getByLabel("Blocker").fill("Need clarification on password reset.");
       await page.getByLabel("Next step").fill("Finish validation.");
       await page.getByLabel("Reference URL").fill("ftp://example.com/docs");
-      await page.getByRole("button", { name: "Submit update" }).click();
-      await expect(page.getByRole("alert")).toContainText(/HTTP or HTTPS/i);
+      console.log("US3 CHECKPOINT: submit invalid URL");
+await page.getByRole("button", { name: "Share task update" }).click();
+      console.log("US3 CHECKPOINT: invalid URL alert checked");
+await expect(page.getByRole("alert")).toContainText(/HTTP or HTTPS/i);
 
       // Valid URL evidence submission.
       await page.getByLabel("Reference URL").fill("https://example.com/pr/12");
       await Promise.all([
         page.waitForResponse((r) => r.url().includes(`/api/v1/tasks/${task.id}/updates`) && r.request().method() === "POST"),
-        page.getByRole("button", { name: "Submit update" }).click(),
+        page.getByRole("button", { name: "Share task update" }).click(),
       ]);
-      await expect(page.getByText("Work update saved.")).toBeVisible();
+      console.log("US3 CHECKPOINT: saved message visible");
+await expect(page.getByText("Work update saved.")).toBeVisible();
       const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "Work update history" }) });
-      await expect(history.locator("article")).toHaveCount(1);
+      console.log("US3 CHECKPOINT: first history record checked");
+await expect(history.locator("article")).toHaveCount(1);
       await expect(history.locator("article").first()).toContainText("Implementing login API");
       await expect(history.getByRole("link", { name: "https://example.com/pr/12" })).toBeVisible();
 
       // Correction is a new record; the original remains unchanged.
-      await submitUpdate(page, "Writing integration tests", { text: "Relevant document excerpt." });
-      await expect(history.locator("article")).toHaveCount(2);
+      console.log("US3 CHECKPOINT: submit correction");
+await submitUpdate(page, "Writing integration tests", { text: "Relevant document excerpt." });
+      console.log("US3 CHECKPOINT: two history records checked");
+await expect(history.locator("article")).toHaveCount(2);
       await expect(history.locator("article").nth(0)).toContainText("Writing integration tests");
       await expect(history.locator("article").nth(1)).toContainText("Implementing login API");
       await expect(history.locator("article").nth(1)).toContainText("https://example.com/pr/12");
       await expect(history.locator("article").nth(0)).toContainText("Relevant document excerpt.");
 
-      const apiHistory = await request.get(`${apiBase}/api/v1/tasks/${task.id}/updates`, {
+      console.log("US3 CHECKPOINT: reading API history");
+const apiHistory = await request.get(`${apiBase}/api/v1/tasks/${task.id}/updates`, {
         headers: { Authorization: `Bearer ${mgr.token}` },
       });
       expect(apiHistory.status()).toBe(200);
@@ -302,7 +329,8 @@ test.describe("US3 work updates workflow", () => {
       expect(apiItems[1].current_work).toBe("Implementing login API");
 
       // Approved non-assignee can view history but cannot submit.
-      await page.getByRole("button", { name: "Sign out" }).click();
+      console.log("US3 CHECKPOINT: sign out employee / manager transition");
+await page.getByRole("button", { name: "Sign out" }).click();
       await uiLogin(page, manager.email, manager.password);
       await page.goto(`${uiBase}/#/projects/${project.id}/tasks/${task.id}`);
       await expect(page.getByRole("heading", { name: `Task - ${taskTitle}` })).toBeVisible();
@@ -311,7 +339,8 @@ test.describe("US3 work updates workflow", () => {
       await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Work update history" }) }).locator("article")).toHaveCount(2);
 
       // Non-member cannot view task history.
-      await page.getByRole("button", { name: "Sign out" }).click();
+      console.log("US3 CHECKPOINT: sign out employee / manager transition");
+await page.getByRole("button", { name: "Sign out" }).click();
       await uiLogin(page, outsider.email, outsider.password);
       await page.goto(`${uiBase}/#/projects/${project.id}/tasks/${task.id}`);
       await expect(page.getByRole("alert")).toContainText(/not found/i);

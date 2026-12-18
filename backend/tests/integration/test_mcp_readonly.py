@@ -33,9 +33,7 @@ def test_mcp_open_tasks_requires_project_membership():
         side_effect=HTTPException(status_code=404, detail="Project not found."),
     ):
         with pytest.raises(HTTPException) as exc:
-            mcp_tools.tool_get_open_tasks(
-                db, project_id=PROJECT_ID, user_id=USER_ID
-            )
+            mcp_tools.tool_get_open_tasks(db, project_id=PROJECT_ID, user_id=USER_ID)
 
     assert exc.value.status_code == 404
 
@@ -44,24 +42,31 @@ def test_mcp_open_tasks_excludes_completed_and_respects_limit():
     db = MagicMock()
     tasks = [
         SimpleNamespace(
-            id="task-1", title="Open task", status="todo",
-            priority="high", assignee_id=None,
+            id="task-1",
+            title="Open task",
+            status="todo",
+            priority="high",
+            assignee_id=None,
         ),
         SimpleNamespace(
-            id="task-2", title="Completed task", status="completed",
-            priority="low", assignee_id=None,
+            id="task-2",
+            title="Completed task",
+            status="completed",
+            priority="low",
+            assignee_id=None,
         ),
         SimpleNamespace(
-            id="task-3", title="Active task", status="in_progress",
-            priority="medium", assignee_id=None,
+            id="task-3",
+            title="Active task",
+            status="in_progress",
+            priority="medium",
+            assignee_id=None,
         ),
     ]
 
     with patch("workmesh.mcp_tools.tools.require_project_member"):
         with patch("workmesh.mcp_tools.tools.list_tasks", return_value=tasks):
-            out = mcp_tools.tool_get_open_tasks(
-                db, project_id=PROJECT_ID, user_id=USER_ID, limit=1
-            )
+            out = mcp_tools.tool_get_open_tasks(db, project_id=PROJECT_ID, user_id=USER_ID, limit=1)
 
     assert len(out["open_tasks"]) == 1
     assert out["open_tasks"][0]["title"] == "Open task"
@@ -75,8 +80,6 @@ def test_mcp_recent_updates_requires_project_membership():
         side_effect=HTTPException(status_code=404, detail="Project not found."),
     ):
         with pytest.raises(HTTPException) as exc:
-            mcp_tools.tool_get_recent_updates(
-                db, project_id=PROJECT_ID, user_id=USER_ID
-            )
+            mcp_tools.tool_get_recent_updates(db, project_id=PROJECT_ID, user_id=USER_ID)
 
     assert exc.value.status_code == 404

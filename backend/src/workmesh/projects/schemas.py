@@ -53,6 +53,7 @@ class ProjectMemberOut(BaseModel):
     email: EmailStr
     full_name: str
     designation: str | None = None
+    employee_id: str | None = None
     role: ProjectRole
     joined_at: datetime
     source: str
@@ -66,6 +67,7 @@ class ProjectMemberListItem(BaseModel):
     email: EmailStr
     full_name: str
     designation: str | None = None
+    employee_id: str | None = None
     role: ProjectRole
     joined_at: datetime
     source: str

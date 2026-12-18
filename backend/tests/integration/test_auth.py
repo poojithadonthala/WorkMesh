@@ -6,7 +6,13 @@ from fastapi.testclient import TestClient
 def _register(client: TestClient, email: str = "manager@example.com"):
     return client.post(
         "/api/v1/auth/register",
-        json={"email": email, "full_name": "Manager One", "password": "password123"},
+        json={
+            "email": email,
+            "full_name": "Manager One",
+            "designation": "Project Manager",
+            "employee_id": "EMP-100",
+            "password": "password123",
+        },
     )
 
 
@@ -16,6 +22,8 @@ def test_register_login_me_happy_path(client: TestClient) -> None:
     body = r.json()
     assert body["email"] == "manager@example.com"
     assert body["full_name"] == "Manager One"
+    assert body["designation"] == "Project Manager"
+    assert body["employee_id"] == "EMP-100"
     assert body["message"] == "Account created. You can sign in now."
     assert "id" in body
 
@@ -30,12 +38,16 @@ def test_register_login_me_happy_path(client: TestClient) -> None:
     assert login_body["message"] == "Signed in successfully."
     assert login_body["user"]["email"] == "manager@example.com"
     assert login_body["user"]["full_name"] == "Manager One"
+    assert login_body["user"]["designation"] == "Project Manager"
+    assert login_body["user"]["employee_id"] == "EMP-100"
 
     me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
     me_body = me.json()
     assert me_body["email"] == "manager@example.com"
     assert me_body["full_name"] == "Manager One"
+    assert me_body["designation"] == "Project Manager"
+    assert me_body["employee_id"] == "EMP-100"
     assert me_body["id"] == body["id"]
 
 

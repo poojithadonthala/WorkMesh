@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import logging
 import os
@@ -28,9 +28,7 @@ def create_mcp_server() -> FastMCP:
         value = os.environ.get("WORKMESH_MCP_USER_ID")
 
         if not value:
-            raise ToolError(
-                "MCP user configuration is missing. Contact the administrator."
-            )
+            raise ToolError("MCP user configuration is missing. Contact the administrator.")
 
         try:
             return UUID(value)

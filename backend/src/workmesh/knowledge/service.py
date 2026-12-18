@@ -1,4 +1,3 @@
-
 """RAG service: authorized multi-query retrieval + grounded synthesis."""
 
 from __future__ import annotations
@@ -72,11 +71,7 @@ def _ai_unavailable_response(
     stage: str,
 ) -> dict[str, Any]:
     """Return a friendly response without exposing provider error details."""
-    error_type = (
-        "quota_exceeded"
-        if _is_quota_error(error)
-        else "ai_unavailable"
-    )
+    error_type = "quota_exceeded" if _is_quota_error(error) else "ai_unavailable"
 
     return {
         "answer": (
@@ -334,11 +329,7 @@ def answer_project_question(
         reverse=True,
     )
 
-    keyword_ranked = [
-        cid
-        for cid in keyword_ranked
-        if _keyword_score(question, id_to_doc[cid]) > 0
-    ]
+    keyword_ranked = [cid for cid in keyword_ranked if _keyword_score(question, id_to_doc[cid]) > 0]
 
     fused = _rrf_fuse(
         [semantic_ranked, keyword_ranked],
@@ -363,8 +354,7 @@ def answer_project_question(
         title = meta.get("title", "")
 
         context_parts.append(
-            f"[{index}] source_type={source_type} "
-            f"source_id={source_id} title={title}\n{doc}"
+            f"[{index}] source_type={source_type} source_id={source_id} title={title}\n{doc}"
         )
 
         citations.append(
@@ -475,11 +465,7 @@ If the evidence is insufficient, say so in a friendly way without inventing fact
                 fallback["failed_stage"] = "generation"
                 return fallback
 
-        error_type = (
-            "quota_exceeded"
-            if _is_quota_error(e)
-            else "ai_unavailable"
-        )
+        error_type = "quota_exceeded" if _is_quota_error(e) else "ai_unavailable"
 
         fallback_parts = [
             "### Mesh Assistant is temporarily running in evidence-only mode 🙂",
@@ -497,9 +483,7 @@ If the evidence is insufficient, say so in a friendly way without inventing fact
             title = meta.get("title", "Project record")
 
             if doc:
-                fallback_parts.append(
-                    f"\n**[{index}] {title}**\n{doc[:700]}"
-                )
+                fallback_parts.append(f"\n**[{index}] {title}**\n{doc[:700]}")
 
         return {
             "answer": "\n".join(fallback_parts),

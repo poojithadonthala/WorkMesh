@@ -33,7 +33,12 @@ class RagStore:
     ) -> None:
         if not ids:
             return
-        self._col.upsert(ids=ids, documents=documents, metadatas=metadatas, embeddings=embeddings)
+        self._col.upsert(
+            ids=ids,
+            documents=documents,
+            metadatas=metadatas,
+            embeddings=embeddings,
+        )
 
     def query(
         self,
@@ -42,35 +47,26 @@ class RagStore:
         query_embedding: list[float],
         top_k: int = 6,
     ) -> dict[str, Any]:
-        res = self._col.query(
+        return self._col.query(
             query_embeddings=[query_embedding],
             n_results=top_k,
             where={"project_id": project_id},
             include=["documents", "metadatas", "distances"],
         )
-        return res
 
     def delete_by_source_prefix(self, project_id: str, source_prefix: str) -> None:
-        # Best-effort: fetch ids with where filter and delete
-        try:
-            existing = self._col.get(
-                where={"project_id": project_id, "source_prefix": source_prefix}
-            )
-            ids = existing.get("ids") or []
-            if ids:
-                self._col.delete(ids=ids)
-        except Exception:  # noqa: BLE001
-            # Fallback: no-op if not supported
-            pass
+        """Delete records matching a project and source prefix."""
+        existing = self._col.get(where={"project_id": project_id, "source_prefix": source_prefix})
+        ids = existing.get("ids") or []
+        if ids:
+            self._col.delete(ids=ids)
 
     def rebuild_project(self, project_id: str) -> None:
-        try:
-            existing = self._col.get(where={"project_id": project_id})
-            ids = existing.get("ids") or []
-            if ids:
-                self._col.delete(ids=ids)
-        except Exception:
-            pass
+        """Delete all indexed records belonging to a project."""
+        existing = self._col.get(where={"project_id": project_id})
+        ids = existing.get("ids") or []
+        if ids:
+            self._col.delete(ids=ids)
 
 
 _rag_store: RagStore | None = None

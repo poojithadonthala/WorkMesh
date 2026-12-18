@@ -98,7 +98,7 @@ export function TasksPage({ projectId, onBack, onOpenTask }: Props) {
 
   return (
     <main className="page-tasks">
-      <div className="screen-heading"><div><p className="kicker">PROJECT WORK</p><h1 aria-label={project ? `Tasks - ${project.name}` : "Tasks"}>{project ? project.name : "Tasks"}</h1><p className="muted">Plan, assign, and move work forward together.</p></div><PageMascot theme="tasks" label="WorkMesh task guide"/><button className="back-button" onClick={onBack}>← Project overview</button></div>
+      <div className="screen-heading"><div><p className="kicker">PROJECT WORK</p><h1 aria-label={project ? `Tasks - ${project.name}` : "Tasks"}>{project ? project.name : "Tasks"}</h1><p className="muted">Plan, assign, and move work forward together.</p></div><PageMascot theme="tasks" label="WorkMesh task guide"/><button className="back-button" onClick={onBack} aria-label="Back to overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>Overview</button></div>
       <p>
         My role: <strong>{project?.my_role || "..."}</strong>
       </p>

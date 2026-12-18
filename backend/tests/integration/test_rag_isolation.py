@@ -58,3 +58,70 @@ def test_rag_ask_returns_insufficient_when_no_index(client: TestClient):
     assert r.status_code == 200
     body = r.json()
     assert "insufficient" in body["answer"].lower() or body.get("grounded") is False
+
+
+def test_rag_retrieval_is_scoped_to_requested_project(client: TestClient):
+    from unittest.mock import MagicMock
+
+    owner_a, _ = _auth(client, "isolation_a@example.com", "Owner A")
+    owner_b, _ = _auth(client, "isolation_b@example.com", "Owner B")
+
+    project_a = client.post(
+        "/api/v1/projects",
+        headers=owner_a,
+        json={"name": "Private Project A", "description": ""},
+    )
+    project_b = client.post(
+        "/api/v1/projects",
+        headers=owner_b,
+        json={"name": "Private Project B", "description": ""},
+    )
+
+    assert project_a.status_code == 201
+    assert project_b.status_code == 201
+
+    project_a_id = project_a.json()["id"]
+    project_b_id = project_b.json()["id"]
+
+    mock_store = MagicMock()
+    mock_store.query.return_value = {
+        "ids": [["doc-a"]],
+        "documents": [["Project A confidential evidence"]],
+        "metadatas": [
+            [
+                {
+                    "source_type": "project_knowledge",
+                    "source_id": "doc-a",
+                    "title": "Project A private record",
+                }
+            ]
+        ],
+        "distances": [[0.1]],
+    }
+
+    with patch(
+        "workmesh.knowledge.service.embed_texts",
+        return_value=[[0.1, 0.2, 0.3]],
+    ):
+        with patch(
+            "workmesh.knowledge.service.get_rag_store",
+            return_value=mock_store,
+        ):
+            with patch(
+                "workmesh.knowledge.service.call_gemini_text",
+                return_value="Project A evidence only [1]",
+            ):
+                response = client.post(
+                    f"/api/v1/projects/{project_a_id}/knowledge/ask",
+                    headers=owner_a,
+                    json={"question": "What is the private project evidence?"},
+                )
+
+    assert response.status_code == 200
+
+    queried_project_ids = {call.kwargs["project_id"] for call in mock_store.query.call_args_list}
+
+    assert queried_project_ids == {project_a_id}
+    assert project_b_id not in queried_project_ids
+    assert "Project A evidence only" in response.json()["answer"]
+    assert "Project B confidential evidence" not in response.json()["answer"]

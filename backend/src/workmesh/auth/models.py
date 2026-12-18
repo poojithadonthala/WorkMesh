@@ -17,6 +17,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     designation: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    employee_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     auth_version: Mapped[int] = mapped_column(nullable=False, default=0, server_default="0")
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(

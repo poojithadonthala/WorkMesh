@@ -68,7 +68,7 @@ export function HistoryPage({ projectId, onBack, onProjectChange }: Props) {
 
   return (
     <main className="page-history">
-      <div className="screen-heading"><div><p className="kicker">TEAM MOMENTUM</p><h1 aria-label="History">Project activity</h1><p className="muted">A shared timeline of progress, decisions, and blockers.</p></div><PageMascot theme="activity" label="WorkMesh activity guide"/><button className="back-button" onClick={onBack}>← Project overview</button></div>
+      <div className="screen-heading"><div><p className="kicker">TEAM MOMENTUM</p><h1 aria-label="History">Project activity</h1><p className="muted">A shared timeline of progress, decisions, and blockers.</p></div><PageMascot theme="activity" label="WorkMesh activity guide"/><button className="back-button" onClick={onBack} aria-label="Back to overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>Overview</button></div>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <section className="history-filters"><div className="section-heading"><div><p className="kicker">MAKE IT YOUR VIEW</p><h2>Filter updates</h2></div></div><div className="filter-grid">
         <label>

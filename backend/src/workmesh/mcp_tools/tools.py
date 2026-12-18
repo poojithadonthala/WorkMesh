@@ -1,4 +1,4 @@
-﻿"""Read-only MCP tool implementations (reuse backend services)."""
+"""Read-only MCP tool implementations (reuse backend services)."""
 
 from __future__ import annotations
 

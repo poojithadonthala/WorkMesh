@@ -96,9 +96,7 @@ def list_update_comments(
     return [WorkUpdateCommentOut.model_validate(i) for i in items]
 
 
-@router.post(
-    "/updates/{update_id}/comments", response_model=WorkUpdateCommentOut, status_code=201
-)
+@router.post("/updates/{update_id}/comments", response_model=WorkUpdateCommentOut, status_code=201)
 def create_update_comment(
     update_id: UUID,
     payload: WorkUpdateCommentCreateRequest,

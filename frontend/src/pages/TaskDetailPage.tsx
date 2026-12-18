@@ -64,7 +64,7 @@ export function TaskDetailPage({ taskId, onBack }: Props) {
 
   return (
     <main className="page-task-detail">
-      <div className="screen-heading"><div><p className="kicker">TASK DETAILS</p><h1 aria-label={task ? `Task - ${task.title}` : "Task details"}>{task?.title || "Task details"}</h1><p className="muted">{task?.project.name || "Your project"}</p></div><PageMascot theme="details" label="WorkMesh task details guide"/><button className="back-button" onClick={onBack}>← All tasks</button></div>
+      <div className="screen-heading"><div><p className="kicker">TASK DETAILS</p><h1 aria-label={task ? `Task - ${task.title}` : "Task details"}>{task?.title || "Task details"}</h1><p className="muted">{task?.project.name || "Your project"}</p></div><PageMascot theme="details" label="WorkMesh task details guide"/><button className="back-button" onClick={onBack} aria-label="Back to tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>Tasks</button></div>
       {loading && <p>Loading...</p>}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
 

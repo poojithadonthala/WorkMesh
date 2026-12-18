@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+﻿import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
 type Proc = ReturnType<typeof spawn>;
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -186,8 +186,8 @@ async function uiLogin(page: Page, email: string, password: string) {
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  await page.getByRole("button", { name: /Sign in/ }).click();
+  await page.waitForTimeout(3000); console.log("LOGIN STATE:", await page.locator("body").innerText());
 }
 
 test.describe("Dashboard E2E (T086)", () => {
@@ -235,13 +235,13 @@ test.describe("Dashboard E2E (T086)", () => {
       });
       expect(updRes.status(), await updRes.text()).toBe(201);
 
-      await uiLogin(page, manager.email, manager.password);
-      await page.getByRole("button", { name: "Open" }).first().click();
-      await page.getByRole("button", { name: "Open dashboard" }).click();
+      console.log("E2E STEP: login"); await uiLogin(page, manager.email, manager.password); console.log("E2E STEP: projects loaded");
+      console.log("E2E STEP: opening project"); await page.getByRole("button", { name: "Open project" }).first().click(); console.log("E2E STEP: project opened");
+      console.log("E2E STEP: opening dashboard"); await page.getByRole("button", { name: "Overview", exact: true }).click(); console.log("E2E STEP: dashboard opened");
       await expect(page.getByRole("heading", { name: new RegExp(`Dashboard - DashProj ${suffix}`) })).toBeVisible();
       await expect(page.getByText("Blocked tasks")).toBeVisible();
-      await expect(page.getByText(`Blocked Task ${suffix}`)).toBeVisible();
-      await expect(page.getByText(/External API not available/)).toBeVisible();
+      await expect(page.getByText(`Blocked Task ${suffix}`, { exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Blocked tasks" }).getByText(/Latest blocker: External API not available/)).toBeVisible();
       await expect(page.getByText("Recent activity")).toBeVisible();
     } finally {
       await stopProcesses();

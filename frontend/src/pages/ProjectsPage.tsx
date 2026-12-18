@@ -62,8 +62,9 @@ export function ProjectsPage({ onOpenProject }: Props) {
       <div className="project-actions-grid">
         <section className="action-panel create-panel"><div className="action-icon create-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><div className="action-heading"><div><p className="kicker">START SOMETHING NEW</p><h2>Create a project</h2></div><p>Give your team a clear space to plan and make progress.</p></div>
           <form onSubmit={createProject} className="create-project-form">
-          <label>Project name <span className="field-hint">Required · 1–120 characters</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Customer Support Platform" required minLength={1} maxLength={120} /></label>
-          <label>Project description <span className="field-hint">Optional · up to 2,000 characters</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What should the team accomplish together?" maxLength={2000} rows={3} /></label>
+          <label>Project name <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required ? 1?120 characters</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Customer Support Platform" required minLength={1} maxLength={120} /></label>
+          <label>Project description <span className="field-hint">Optional ? up to 2,000 characters</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What should the team accomplish together?" maxLength={2000} rows={3} /></label>
+          <p className="form-required-note"><span className="required-mark" aria-hidden="true">*</span> Required field</p>
           <button className="primary large-action" type="submit" disabled={saving}>{saving ? <><span className="spinner"/> Creating your space…</> : <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Create project</>}</button>
         </form>
         </section>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { ApiRequestError } from "../../api/client";
 
 export type TaskMember = { user_id: string; full_name: string; email: string; role: string };
@@ -55,7 +55,7 @@ export function TaskForm({ members, onCreate }: Props) {
       <h3>Create a task</h3>
       <form onSubmit={submit} style={{ display: "grid", gap: 8, maxWidth: 560 }}>
         <label>
-          Task title <span className="field-hint">Required · 1–200 characters</span>
+          Task title <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required · 1–200 characters</span>
           <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Add password reset to the login page" required minLength={1} maxLength={200} />
         </label>
         <label>
@@ -69,7 +69,7 @@ export function TaskForm({ members, onCreate }: Props) {
           />
         </label>
         <label>
-          Assignee
+          Assignee <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required</span>
           <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} required>
             <option value="">Select member...</option>
             {members.map((m) => (
@@ -79,8 +79,8 @@ export function TaskForm({ members, onCreate }: Props) {
             ))}
           </select>
         </label>
-          <label>
-          Priority <span className="field-hint">How urgent is this task?</span>
+        <label>
+          Priority <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required</span>
           <select value={priority} onChange={(e) => setPriority(e.target.value as TaskCreatePayload["priority"])}>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
@@ -88,7 +88,7 @@ export function TaskForm({ members, onCreate }: Props) {
           </select>
         </label>
         <label>
-          Status <span className="field-hint">Where is this task right now?</span>
+          Status <span className="required-mark" aria-hidden="true">*</span> <span className="field-hint">Required</span>
           <select value={status} onChange={(e) => setStatus(e.target.value as TaskCreatePayload["status"])}>
             <option value="todo">To Do</option>
             <option value="in_progress">In Progress</option>
@@ -96,7 +96,8 @@ export function TaskForm({ members, onCreate }: Props) {
             <option value="completed">Completed</option>
           </select>
         </label>
-        <button className="primary" type="submit" disabled={busy}>{busy ? "Creating..." : "＋ Create task"}</button>
+        <p className="form-required-note"><span className="required-mark" aria-hidden="true">*</span> Required field</p>
+        <button className="primary" type="submit" disabled={busy}>{busy ? "Creating..." : "Create task"}</button>
       </form>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
     </section>

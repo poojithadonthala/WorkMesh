@@ -3,7 +3,7 @@ import { ApiRequestError, apiFetch } from "../api/client";
 import { DashboardCards, type DashboardData } from "../features/dashboard/DashboardCards";
 import { Meshling } from "../features/branding/Meshling";
 
-type Props = { projectId: string; onBack: () => void };
+type Props = { projectId: string; onBack: () => void; onOpenMembers: () => void };
 
 function errMsg(err: unknown, fallback: string): string {
   if (err instanceof ApiRequestError) {
@@ -13,7 +13,7 @@ function errMsg(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-export function DashboardPage({ projectId, onBack }: Props) {
+export function DashboardPage({ projectId, onBack, onOpenMembers }: Props) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,10 @@ export function DashboardPage({ projectId, onBack }: Props) {
     <main className="page-dashboard">
       <div className="screen-heading dashboard-heading">
         <div><p className="kicker">TEAM PULSE</p><h1 aria-label={data ? `Dashboard - ${data.project.name}` : "Dashboard"}>{data ? `Good to see you in ${data.project.name}` : "Project dashboard"}</h1><p className="muted">A clear view of what’s moving, what’s next, and where your team needs a hand.</p></div><div className="dashboard-mascot"><Meshling className="meshling-svg"/></div>
-        <button className="refresh-button" onClick={() => void load()} disabled={loading}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>{loading ? "Refreshing…" : "Refresh"}</button>
+                <div className="dashboard-heading-actions">
+          <button className="refresh-button" type="button" onClick={onOpenMembers}>Members</button>
+          <button className="refresh-button" onClick={() => void load()} disabled={loading}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>{loading ? "Refreshing?" : "Refresh"}</button>
+        </div>
       </div>
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       {loading && !data && <div className="dashboard-loading" aria-label="Loading dashboard"><div/><div/><div/><div/></div>}

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import jwt
 import pytest
@@ -48,4 +48,3 @@ def test_jwt_wrong_secret_is_rejected() -> None:
     )
     with pytest.raises(jwt.InvalidTokenError):
         decode_access_token(token)
-
